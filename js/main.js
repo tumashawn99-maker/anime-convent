@@ -1,72 +1,86 @@
-// Simple countdown and fullscreen image viewer
+// Countdown timer to March 7, 2026
+(function () {
+  var countdownEls = document.querySelectorAll(".countdown .value");
+  if (!countdownEls.length) return;
 
-function qs(selector, scope = document) {
-  return scope.querySelector(selector);
-}
+  var target = new Date("2026-03-07T09:00:00+01:00"); // Approx. local time in Douala
 
-function qsa(selector, scope = document) {
-  return Array.from(scope.querySelectorAll(selector));
-}
+  function updateCountdown() {
+    var now = new Date();
+    var diff = target.getTime() - now.getTime();
 
-// Countdown to March 7, 2026 (Douala, Cameroon)
-const targetDate = new Date("2026-03-07T09:00:00+01:00").getTime();
+    if (diff <= 0) {
+      document.querySelectorAll(".countdown .value").forEach(function (el) {
+        el.textContent = "00";
+      });
+      return;
+    }
 
-function updateCountdown() {
-  const now = Date.now();
-  const diff = Math.max(targetDate - now, 0);
+    var totalSeconds = Math.floor(diff / 1000);
+    var days = Math.floor(totalSeconds / (60 * 60 * 24));
+    var hours = Math.floor((totalSeconds / (60 * 60)) % 24);
+    var minutes = Math.floor((totalSeconds / 60) % 60);
+    var seconds = Math.floor(totalSeconds % 60);
 
-  const seconds = Math.floor(diff / 1000) % 60;
-  const minutes = Math.floor(diff / (1000 * 60)) % 60;
-  const hours = Math.floor(diff / (1000 * 60 * 60)) % 24;
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    var map = {
+      days: days,
+      hours: hours,
+      minutes: minutes,
+      seconds: seconds,
+    };
 
-  const units = { days, hours, minutes, seconds };
+    Object.keys(map).forEach(function (unit) {
+      var el = document.querySelector('.countdown .value[data-unit="' + unit + '"]');
+      if (!el) return;
+      var value = map[unit];
+      el.textContent = value < 10 ? "0" + value : String(value);
+    });
+  }
 
-  Object.keys(units).forEach((unit) => {
-    const el = qs(`.value[data-unit="${unit}"]`);
-    if (el) {
-      el.textContent = String(units[unit]).padStart(2, "0");
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+})();
+
+// Image fullscreen viewer
+(function () {
+  var viewer = document.getElementById("image-viewer");
+  var viewerImg = document.getElementById("viewer-img");
+  var closeBtn = document.getElementById("viewer-close");
+
+  if (!viewer || !viewerImg || !closeBtn) return;
+
+  function openViewer(src, alt) {
+    viewerImg.src = src;
+    viewerImg.alt = alt || "Fullscreen preview";
+    viewer.classList.add("is-open");
+    viewer.setAttribute("aria-hidden", "false");
+  }
+
+  function closeViewer() {
+    viewer.classList.remove("is-open");
+    viewer.setAttribute("aria-hidden", "true");
+    viewerImg.src = "";
+  }
+
+  document.querySelectorAll(".click-fullscreen").forEach(function (img) {
+    img.addEventListener("click", function () {
+      openViewer(img.src, img.alt);
+    });
+  });
+
+  closeBtn.addEventListener("click", closeViewer);
+
+  viewer.addEventListener("click", function (evt) {
+    if (evt.target === viewer) {
+      closeViewer();
     }
   });
-}
 
-updateCountdown();
-setInterval(updateCountdown, 1000);
-
-// Fullscreen image viewer
-const viewer = qs("#image-viewer");
-const viewerImg = qs("#viewer-img");
-const viewerClose = qs("#viewer-close");
-
-function openImage(src, alt) {
-  if (!viewer || !viewerImg) return;
-  viewerImg.src = src;
-  viewerImg.alt = alt || "Fullscreen image";
-  viewer.classList.add("active");
-  viewer.setAttribute("aria-hidden", "false");
-}
-
-function closeImage() {
-  if (!viewer || !viewerImg) return;
-  viewer.classList.remove("active");
-  viewer.setAttribute("aria-hidden", "true");
-  viewerImg.src = "";
-}
-
-qsa(".click-fullscreen").forEach((img) => {
-  img.addEventListener("click", () => openImage(img.src, img.alt));
-});
-
-if (viewerClose) {
-  viewerClose.addEventListener("click", closeImage);
-}
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    closeImage();
-  }
-});
-
-
+  document.addEventListener("keydown", function (evt) {
+    if (evt.key === "Escape" && viewer.classList.contains("is-open")) {
+      closeViewer();
+    }
+  });
+})();
 
 
